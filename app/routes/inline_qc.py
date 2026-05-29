@@ -1,0 +1,25 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models.inline_qc import InlineQC, InlineDefect
+from app.schemas.inline_qc import InlineQCCreate, InlineQCResponse
+from typing import List
+
+router = APIRouter()
+
+@router.post("/", response_model=InlineQCResponse)
+def create(data: InlineQCCreate, db: Session = Depends(get_db)):
+    defects = data.defects
+    item = InlineQC(**data.model_dump(exclude={"defects"}))
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    for d in defects:
+        defect = InlineDefect(**d.model_dump(), inspection_id=item.id)
+        db.add(defect)
+    db.commit()
+    return item
+
+@router.get("/", response_model=List[InlineQCResponse])
+def get_all(db: Session = Depends(get_db)):
+    return db.query(InlineQC).all()
