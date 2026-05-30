@@ -23,3 +23,11 @@ def create(data: InlineQCCreate, db: Session = Depends(get_db)):
 @router.get("/", response_model=List[InlineQCResponse])
 def get_all(db: Session = Depends(get_db)):
     return db.query(InlineQC).all()
+
+
+@router.get("/summary")
+def get_summary(db: Session = Depends(get_db)):
+    total = db.query(InlineQC).count()
+    total_defects = db.query(InlineDefect).count()
+    avg_defects = round((total_defects / total), 2) if total > 0 else 0
+    return {"total_checks": total, "total_defects": total_defects, "avg_defects_per_check": avg_defects}

@@ -18,3 +18,12 @@ def create(data: CuttingCreate, db: Session = Depends(get_db)):
 @router.get("/", response_model=List[CuttingResponse])
 def get_all(db: Session = Depends(get_db)):
     return db.query(CuttingInspection).all()
+
+
+@router.get("/summary")
+def get_summary(db: Session = Depends(get_db)):
+    total = db.query(CuttingInspection).count()
+    passed = db.query(CuttingInspection).filter(CuttingInspection.result == "PASS").count()
+    failed = db.query(CuttingInspection).filter(CuttingInspection.result == "FAIL").count()
+    rate = round((failed / total * 100), 2) if total > 0 else 0
+    return {"total": total, "passed": passed, "failed": failed, "fail_rate": rate}
